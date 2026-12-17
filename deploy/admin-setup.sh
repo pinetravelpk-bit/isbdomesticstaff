@@ -47,6 +47,8 @@ echo "   GitHub key works."
 
 echo "==> Admin login"
 NEW_PASSWORD=""
+# an earlier run that did not finish: start the login fresh so the new password is shown
+[ -f "$DATA/.installed" ] || rm -f "$DATA/config.json"
 if [ ! -f "$DATA/config.json" ]; then
   # no typing needed: make a password and show it at the end (change it later in the panel)
   if [ -z "${ISB_ADMIN_PASSWORD:-}" ]; then
@@ -76,8 +78,13 @@ cp "$SITE_CONF" "$DATA/nginx-site.backup"
 # the snippet replaces the "deny /admin/" line; add it to every server block that serves the site
 sed -i '/location \^~ \/admin\/ { deny all; }/d' "$SITE_CONF"
 if ! grep -q "snippets/isb-admin.conf" "$SITE_CONF"; then
-  sed -i "s#^\(\s*\)root $WEBROOT;#&\n\1include snippets/isb-admin.conf;#" "$SITE_CONF"
+  sed -i -E "s#^([[:space:]]*)root[[:space:]]+$WEBROOT/?;#&\n\1include snippets/isb-admin.conf;#" "$SITE_CONF"
 fi
+if ! grep -q "snippets/isb-admin.conf" "$SITE_CONF"; then
+  # no matching root line: add it after every server_name line for this domain
+  sed -i -E "s#^([[:space:]]*)server_name[[:space:]].*$DOMAIN.*;#&\n\1include snippets/isb-admin.conf;#" "$SITE_CONF"
+fi
+grep -q "snippets/isb-admin.conf" "$SITE_CONF" || { echo "!! Could not find the site block in $SITE_CONF"; grep -n "server_name\|root\|listen" "$SITE_CONF"; exit 1; }
 if ! nginx -t 2>/dev/null; then
   cp "$DATA/nginx-site.backup" "$SITE_CONF"
   nginx -t; echo "!! nginx config problem, restored the old config."; exit 1
@@ -86,6 +93,7 @@ systemctl reload nginx
 
 if curl -s -o /dev/null -w '%{http_code}' -H "Host: $DOMAIN" http://127.0.0.1:8090/admin/login | grep -q 200; then
   echo
+  touch "$DATA/.installed"
   echo "==> Done. Open https://$DOMAIN/admin/ and log in."
   if [ -n "$NEW_PASSWORD" ]; then
     echo

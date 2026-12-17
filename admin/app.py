@@ -373,7 +373,7 @@ def account():
         elif new != again:
             flash("The two new passwords do not match.", "error")
         else:
-            cfg["password_hash"] = generate_password_hash(new)
+            cfg["password_hash"] = generate_password_hash(new, method="pbkdf2:sha256:600000")
             username = request.form.get("username", "").strip()
             if username:
                 cfg["username"] = username

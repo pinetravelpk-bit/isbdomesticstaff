@@ -36,7 +36,7 @@ def ask_login(cfg, username=None):
         else:
             pw = a
     cfg["username"] = user
-    cfg["password_hash"] = generate_password_hash(pw)
+    cfg["password_hash"] = generate_password_hash(pw, method="pbkdf2:sha256:600000")
 
 
 def main():
