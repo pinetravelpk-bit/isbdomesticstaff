@@ -46,9 +46,16 @@ fi
 echo "   GitHub key works."
 
 echo "==> Admin login"
+NEW_PASSWORD=""
 if [ ! -f "$DATA/config.json" ]; then
+  # no typing needed: make a password and show it at the end (change it later in the panel)
+  if [ -z "${ISB_ADMIN_PASSWORD:-}" ]; then
+    NEW_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_urlsafe(9))')
+    export ISB_ADMIN_PASSWORD="$NEW_PASSWORD"
+  fi
   python3 "$WEBROOT/admin/manage.py" init --config "$DATA/config.json" --site-root "$WEBROOT" \
-    --remote "$REMOTE" --ssh-key "$KEY" --site-url "https://$DOMAIN/"
+    --remote "$REMOTE" --ssh-key "$KEY" --site-url "https://$DOMAIN/" --username "${ISB_ADMIN_USER:-admin}"
+  unset ISB_ADMIN_PASSWORD
 else
   echo "   Login already set (to change it: python3 $WEBROOT/admin/manage.py passwd --config $DATA/config.json)"
 fi
@@ -80,6 +87,12 @@ systemctl reload nginx
 if curl -s -o /dev/null -w '%{http_code}' -H "Host: $DOMAIN" http://127.0.0.1:8090/admin/login | grep -q 200; then
   echo
   echo "==> Done. Open https://$DOMAIN/admin/ and log in."
+  if [ -n "$NEW_PASSWORD" ]; then
+    echo
+    echo "   Username: ${ISB_ADMIN_USER:-admin}"
+    echo "   Password: $NEW_PASSWORD"
+    echo "   (write it down; you can change it in the panel under Password)"
+  fi
 else
   echo "!! The admin app is running but did not answer as expected:"
   journalctl -u isb-admin -n 20 --no-pager
