@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="csrf" content="{{ csrf }}">
+  <title>{% block title %}Admin{% endblock %} · ISB Domestic Staff</title>
+  <link rel="icon" type="image/png" href="/assets/img/logo-icon.png">
+  <link rel="stylesheet" href="{{ url_for('admin.static', filename='admin.css') }}?v=1">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% block layout %}
+<div class="shell">
+  <aside class="side" id="side">
+    <a href="{{ url_for('admin.dashboard') }}" class="side__brand">
+      <img src="/assets/img/logo-icon.png" alt="" width="34" height="34">
+      <span>ISB Admin</span>
+    </a>
+    {% set ep = request.endpoint or '' %}
+    <nav class="side__nav">
+      <a href="{{ url_for('admin.dashboard') }}" class="{{ 'is-active' if ep == 'admin.dashboard' }}"><svg class="i"><use href="#i-home"/></svg>Dashboard</a>
+      <a href="{{ url_for('admin.posts') }}" class="{{ 'is-active' if ep.startswith('admin.post') }}"><svg class="i"><use href="#i-doc"/></svg>Blog posts</a>
+      <a href="{{ url_for('admin.pages') }}" class="{{ 'is-active' if ep.startswith('admin.page') or ep == 'admin.home' }}"><svg class="i"><use href="#i-layout"/></svg>Pages</a>
+      <a href="{{ url_for('admin.media') }}" class="{{ 'is-active' if ep == 'admin.media' }}"><svg class="i"><use href="#i-image"/></svg>Photos</a>
+      <a href="{{ url_for('admin.settings') }}" class="{{ 'is-active' if ep == 'admin.settings' }}"><svg class="i"><use href="#i-phone"/></svg>Contact settings</a>
+      <a href="{{ url_for('admin.account') }}" class="{{ 'is-active' if ep == 'admin.account' }}"><svg class="i"><use href="#i-lock"/></svg>Password</a>
+    </nav>
+    <div class="side__foot">
+      <a href="/" target="_blank" rel="noopener" class="side__site"><svg class="i"><use href="#i-ext"/></svg>View website</a>
+      <form method="post" action="{{ url_for('admin.logout') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="linkish"><svg class="i"><use href="#i-out"/></svg>Log out</button>
+      </form>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <header class="top">
+      <button class="burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>
+      <h1 class="top__title">{% block heading %}{% endblock %}</h1>
+      <div class="top__actions">{% block actions %}{% endblock %}</div>
+    </header>
+
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% if msgs %}<div class="flashes">
+        {% for cat, m in msgs %}<div class="flash flash--{{ cat }}" role="status">{{ m }}<button class="flash__x" aria-label="Close">&times;</button></div>{% endfor %}
+      </div>{% endif %}
+    {% endwith %}
+
+    <main class="content">{% block content %}{% endblock %}</main>
+  </div>
+</div>
+{% endblock %}
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8 13h8M8 17h6"/></symbol>
+  <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/></symbol>
+</svg>
+
+{% include "_media_picker.html" %}
+<script src="{{ url_for('admin.static', filename='admin.js') }}?v=1" defer></script>
+</body>
+</html>

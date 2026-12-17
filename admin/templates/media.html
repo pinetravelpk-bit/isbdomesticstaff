@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Photos{% endblock %}
+{% block heading %}Photos{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="card upload" data-dropzone>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <svg class="i i--xl"><use href="#i-upload"/></svg>
+  <p><strong>Drag photos here</strong> or</p>
+  <label class="btn btn--primary">Choose photos<input type="file" name="files" multiple accept="image/jpeg,image/png,image/webp,image/gif" hidden data-autosubmit></label>
+  <p class="muted small">JPG, PNG, WebP or GIF. Smaller files load faster: aim for under 500 KB.</p>
+</form>
+
+<div class="media-grid">
+  {% for f in files %}
+  <figure class="media-item">
+    <a href="{{ f.url }}" target="_blank" rel="noopener"><img src="{{ f.url }}" alt="" loading="lazy"></a>
+    <figcaption>
+      <span class="small" title="{{ f.name }}">{{ f.name }}</span>
+      <span class="muted small">{{ f.kb }} KB</span>
+      <div class="row">
+        <button type="button" class="btn btn--ghost btn--sm" data-copy="{{ f.url }}"><svg class="i"><use href="#i-copy"/></svg>Copy link</button>
+        <form method="post" action="{{ url_for('admin.media_delete') }}" data-confirm="Delete this photo?">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="name" value="{{ f.name }}">
+          <button class="icon-btn icon-btn--danger" title="Delete"><svg class="i"><use href="#i-trash"/></svg></button>
+        </form>
+      </div>
+    </figcaption>
+  </figure>
+  {% else %}
+  <p class="muted">No photos uploaded yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

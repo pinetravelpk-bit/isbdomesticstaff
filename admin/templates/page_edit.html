@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_editor.html" import editor %}
+{% block title %}{{ 'New page' if is_new else page.title }}{% endblock %}
+{% block heading %}{{ 'New page' if is_new else 'Edit page' }}{% endblock %}
+{% block actions %}
+  {% if not is_new and page.status == 'published' %}<a href="/{{ slug }}/" target="_blank" rel="noopener" class="btn btn--ghost"><svg class="i"><use href="#i-ext"/></svg>View</a>{% endif %}
+  <button form="pageForm" class="btn btn--primary">Save</button>
+{% endblock %}
+{% block content %}
+<form method="post" id="pageForm" class="editor-layout" data-slug-source="{{ 'new' if is_new else '' }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="editor-main">
+    <label class="field"><span>Title</span><input name="title" value="{{ page.title or '' }}" required class="input--lg" data-title></label>
+    {{ editor('body', page.body or '') }}
+  </div>
+  <aside class="editor-side">
+    <div class="card">
+      <h3>Publish</h3>
+      <label class="field"><span>Status</span>
+        <select name="status">
+          <option value="published" {{ 'selected' if page.status == 'published' }}>Published</option>
+          <option value="draft" {{ 'selected' if page.status == 'draft' }}>Draft</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="in_footer" value="1" {{ 'checked' if page.in_footer }}> Show in the footer menu</label>
+      <label class="field"><span>Menu label <small class="muted">(optional, shorter name)</small></span><input name="menu_label" value="{{ page.menu_label or '' }}"></label>
+      <button class="btn btn--primary btn--block">Save</button>
+    </div>
+    <div class="card">
+      <h3>Search engines (SEO)</h3>
+      <label class="field"><span>Web address</span>
+        <div class="prefix"><em>/</em><input name="slug" value="{{ page.slug or '' }}" data-slug placeholder="auto from title"></div>
+      </label>
+      <label class="field"><span>Description <small class="counter" data-count-for="description"></small></span>
+        <textarea name="description" rows="4" maxlength="300" id="description" data-counter="120-160">{{ page.description or '' }}</textarea>
+      </label>
+    </div>
+  </aside>
+</form>
+{% if not is_new %}
+<form method="post" action="{{ url_for('admin.page_delete', slug=slug) }}" class="danger-zone" data-confirm="Delete this page for good?">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <button class="btn btn--danger"><svg class="i"><use href="#i-trash"/></svg>Delete page</button>
+</form>
+{% endif %}
+{% endblock %}

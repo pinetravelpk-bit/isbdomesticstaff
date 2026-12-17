@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Contact settings{% endblock %}
+{% block heading %}Contact settings{% endblock %}
+{% block content %}
+<form method="post" class="card form-narrow" id="settingsForm">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <p class="muted">These details appear in many places (header, footer, buttons, every blog post). Change them here once and the whole website updates.</p>
+  <div class="fields-grid">
+    <label class="field"><span>Phone number</span><input name="phone" value="{{ s.phone }}" required placeholder="0310 521 4309"></label>
+    <label class="field"><span>WhatsApp number <small class="muted">(with 92)</small></span><input name="whatsapp" value="{{ s.whatsapp }}" required placeholder="923105214309"></label>
+    <label class="field"><span>Opening hours</span><input name="hours" value="{{ s.hours }}"></label>
+    <label class="field"><span>Office address</span><input name="address" value="{{ s.address }}"></label>
+  </div>
+  <h3>Social media links <small class="muted">(leave empty if you don't have one)</small></h3>
+  <div class="fields-grid">
+    <label class="field"><span>Facebook</span><input name="facebook" value="{{ s.facebook }}" placeholder="https://facebook.com/…"></label>
+    <label class="field"><span>Instagram</span><input name="instagram" value="{{ s.instagram }}" placeholder="https://instagram.com/…"></label>
+    <label class="field"><span>LinkedIn</span><input name="linkedin" value="{{ s.linkedin }}" placeholder="https://linkedin.com/…"></label>
+    <label class="field"><span>YouTube</span><input name="youtube" value="{{ s.youtube }}" placeholder="https://youtube.com/…"></label>
+  </div>
+  <h3>Home page moving words</h3>
+  <label class="field field--wide"><span>Words that change one by one in the first heading (separate with commas)</span>
+    <input name="hero_words" value="{{ s.hero_words|join(', ') }}"></label>
+  <button class="btn btn--primary">Save settings</button>
+</form>
+{% endblock %}

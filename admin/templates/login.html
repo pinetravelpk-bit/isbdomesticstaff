@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block body_class %}login-body{% endblock %}
+{% block layout %}
+<main class="login">
+  <form method="post" class="login__card">
+    <img src="/assets/img/logo.png" alt="ISB Domestic Staff" class="login__logo" width="600" height="163">
+    <h1>Admin panel</h1>
+    <p class="muted">Log in to manage the website.</p>
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, m in msgs %}<div class="flash flash--{{ cat }}">{{ m }}</div>{% endfor %}
+    {% endwith %}
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="field"><span>Username</span><input name="username" autocomplete="username" required autofocus></label>
+    <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn btn--primary btn--block">Log in</button>
+    <a href="/" class="login__back">&larr; Back to website</a>
+  </form>
+</main>
+{% endblock %}

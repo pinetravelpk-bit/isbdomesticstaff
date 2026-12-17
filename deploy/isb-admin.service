@@ -1,0 +1,17 @@
+[Unit]
+Description=ISB Domestic Staff admin panel
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/isbdomesticstaff
+Environment=ISB_ADMIN_CONFIG=/var/lib/isb-admin/config.json
+Environment=HOME=/var/lib/isb-admin
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/gunicorn --workers 2 --threads 2 --timeout 180 --bind 127.0.0.1:8090 --chdir /var/www/isbdomesticstaff/admin app:app
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

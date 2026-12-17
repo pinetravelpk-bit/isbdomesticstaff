@@ -2,12 +2,18 @@
 """Build the static blog for isbdomesticstaff.pk.
 
 Inputs
-  content/topics.json          queue of topics; entries with "status": "published" are built
+  content/site.json            phone, WhatsApp, address, hours (edited from the admin panel)
+  content/topics.json          blog posts; status "published", "pending" (queued for the
+                               scheduled writer) or "draft" (kept back, never auto-written)
   content/blog/<slug>.html     article body (HTML fragment, no <html>/<head>, no <h1>)
+  content/pages.json           extra pages (About, Privacy Policy, ...)
+  content/pages/<slug>.html    page body
 
 Outputs
   blog/<slug>/index.html       one page per published post
   blog/index.html              listing page, newest first
+  <slug>/index.html            one folder per published extra page
+  footer links to extra pages in index.html (between <!--pages--> and <!--/pages-->)
   sitemap.xml, robots.txt
 
 Run from the repository root:
@@ -18,16 +24,52 @@ Run from the repository root:
 import html
 import json
 import re
+import shutil
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote_plus
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = "https://isbdomesticstaff.pk"
-PHONE = "0310 521 4309"
-PHONE_TEL = "+923105214309"
-WA = "923105214309"
-ASSET_V = "7"
 MIN_WORDS = 1800
+GENERATOR = '<meta name="generator" content="isb-site-builder">'
+# top-level names an extra page may never use
+RESERVED = {"blog", "assets", "content", "scripts", "deploy", "admin", "index.html",
+            "sitemap.xml", "robots.txt", "README.md"}
+
+DEFAULT_SETTINGS = {
+    "phone": "0310 521 4309",
+    "whatsapp": "923105214309",
+    "hours": "Mon - Sat 9AM - 8PM",
+    "address": "Chandni Chowk, Rawalpindi",
+    "facebook": "", "instagram": "", "linkedin": "", "youtube": "",
+    "hero_words": ["maids", "housekeepers", "cooks", "drivers", "babysitters",
+                   "patient attendants", "watchmen"],
+    "asset_version": 7,
+}
+
+
+def tel_from_phone(phone):
+    """'0310 521 4309' -> '+923105214309'."""
+    d = re.sub(r"\D", "", phone)
+    if d.startswith("0"):
+        d = "92" + d[1:]
+    return "+" + d
+
+
+def load_settings():
+    path = ROOT / "content/site.json"
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return {**DEFAULT_SETTINGS, **data}
+
+
+S = load_settings()
+PHONE = S["phone"]
+PHONE_TEL = tel_from_phone(PHONE)
+WA = S["whatsapp"]
+ASSET_V = str(S["asset_version"])
+HOURS = S["hours"]
+ADDRESS = S["address"]
 
 U = "https://images.unsplash.com/"
 COVERS = {
@@ -86,7 +128,7 @@ def faq_schema(fragment):
     return '<script type="application/ld+json">%s</script>' % json.dumps(data, ensure_ascii=False)
 
 
-def head(title, description, url, image, extra=""):
+def head(title, description, url, image, extra="", og_type="article"):
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -96,7 +138,8 @@ def head(title, description, url, image, extra=""):
   <meta name="description" content="{e(description)}">
   <link rel="canonical" href="{url}">
   <meta name="theme-color" content="#0b3d7a">
-  <meta property="og:type" content="article">
+  <meta property="og:type" content="{og_type}">
+  {GENERATOR}
   <meta property="og:title" content="{e(title)}">
   <meta property="og:description" content="{e(description)}">
   <meta property="og:url" content="{url}">
@@ -146,7 +189,7 @@ def header():
     <div class="header__actions">
       <a href="tel:{PHONE_TEL}" class="header__phone">
         <span class="header__phone-ic"><svg class="ic"><use href="#i-phone"/></svg></span>
-        <span><strong>{PHONE}</strong><small>Mon - Sat 9AM - 8PM</small></span>
+        <span><strong>{PHONE}</strong><small>{e(HOURS)}</small></span>
       </a>
       <a href="/#contact" class="btn btn--primary btn--glow header__cta">Hire Staff Now <svg class="ic"><use href="#i-arrow"/></svg></a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
@@ -157,7 +200,7 @@ def header():
 
 
 def footer():
-    maps = "https://www.google.com/maps/search/?api=1&amp;query=Chandni+Chowk+Rawalpindi"
+    maps = "https://www.google.com/maps/search/?api=1&amp;query=" + quote_plus(ADDRESS)
     return f"""
 <footer class="footer">
   <div class="container footer__top">
@@ -166,12 +209,12 @@ def footer():
     </a>
     <div class="footer__mid">
       <nav class="footer__nav" aria-label="Footer">
-        <a href="/">Home</a><a href="/#why">About Us</a><a href="/#services">Our Services</a><a href="/blog/">Blog</a><a href="/#contact">Contact</a>
+        <a href="/">Home</a><a href="/#why">About Us</a><a href="/#services">Our Services</a><a href="/blog/">Blog</a><a href="/#contact">Contact</a>{footer_page_links()}
       </nav>
     </div>
     <div class="footer__tag">
       <p>A Trusted Name in Domestic Staffing<br>in Islamabad &amp; Rawalpindi</p>
-      <a href="{maps}" class="footer__addr" target="_blank" rel="noopener"><svg class="ic"><use href="#i-pin"/></svg>Chandni Chowk, Rawalpindi</a>
+      <a href="{maps}" class="footer__addr" target="_blank" rel="noopener"><svg class="ic"><use href="#i-pin"/></svg>{e(ADDRESS)}</a>
       <a href="tel:{PHONE_TEL}" class="footer__addr"><svg class="ic"><use href="#i-phone"/></svg>{PHONE}</a>
     </div>
   </div>
@@ -350,9 +393,98 @@ document.querySelectorAll('.chip').forEach(function (c) {{
     (ROOT / "blog/index.html").write_text(page, encoding="utf-8")
 
 
-def build_sitemap(posts):
+def load_pages():
+    path = ROOT / "content/pages.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+
+
+PAGES = None
+
+
+def published_pages():
+    global PAGES
+    if PAGES is None:
+        PAGES = [p for p in load_pages() if p.get("status") == "published"]
+    return PAGES
+
+
+def footer_page_links():
+    return "".join(f'<a href="/{p["slug"]}/">{e(p.get("menu_label") or p["title"])}</a>'
+                   for p in published_pages() if p.get("in_footer", True))
+
+
+def build_page(p):
+    """An extra page such as About or Privacy Policy, at /<slug>/."""
+    if p["slug"] in RESERVED or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", p["slug"]):
+        raise SystemExit(f"page slug '{p['slug']}' is not allowed")
+    fragment = (ROOT / "content/pages" / f"{p['slug']}.html").read_text(encoding="utf-8")
+    url = f"{SITE}/{p['slug']}/"
+    image = p.get("image") or DEFAULT_COVER
+    crumbs_ld = {
+        "@context": "https://schema.org", "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/"},
+            {"@type": "ListItem", "position": 2, "name": p["title"], "item": url},
+        ],
+    }
+    extra = ('<script type="application/ld+json">%s</script>\n  %s'
+             % (json.dumps(crumbs_ld, ensure_ascii=False), faq_schema(fragment)))
+    title = p.get("seo_title") or f"{p['title']} | ISB Domestic Staff"
+    page = head(title, p.get("description", ""), url, image, extra, og_type="website") + header() + f"""
+<main>
+  <section class="post-hero">
+    <div class="container">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span>{e(p['title'])}</span></nav>
+      <h1>{e(p['title'])}</h1>
+    </div>
+  </section>
+
+  <div class="container post-layout post-layout--page">
+    <article class="post">
+      <div class="post__content">
+{fragment}
+      </div>
+    </article>
+  </div>
+</main>
+""" + footer()
+    out = ROOT / p["slug"]
+    out.mkdir(exist_ok=True)
+    (out / "index.html").write_text(page, encoding="utf-8")
+
+
+def is_generated(folder):
+    f = folder / "index.html"
+    return f.is_file() and GENERATOR in f.read_text(encoding="utf-8", errors="ignore")[:3000]
+
+
+def remove_stale(posts, pages):
+    """Delete pages of posts/pages that were unpublished, renamed or deleted."""
+    live = {p["slug"] for p in posts}
+    for d in (ROOT / "blog").iterdir():
+        if d.is_dir() and d.name not in live and is_generated(d):
+            shutil.rmtree(d)
+    live = {p["slug"] for p in pages}
+    for d in ROOT.iterdir():
+        if (d.is_dir() and not d.name.startswith(".") and d.name not in RESERVED
+                and d.name not in live and is_generated(d)):
+            shutil.rmtree(d)
+
+
+def update_home_footer():
+    """Keep the footer links to extra pages on the home page in sync."""
+    path = ROOT / "index.html"
+    src = path.read_text(encoding="utf-8")
+    new = re.sub(r"<!--pages-->.*?<!--/pages-->", lambda m: "<!--pages-->" + footer_page_links() + "<!--/pages-->",
+                 src, flags=re.S)
+    if new != src:
+        path.write_text(new, encoding="utf-8")
+
+
+def build_sitemap(posts, pages=()):
     today = datetime.now(timezone.utc).date().isoformat()
     urls = [(SITE + "/", today), (SITE + "/blog/", posts[0]["published"][:10] if posts else today)]
+    urls += [(f"{SITE}/{p['slug']}/", (p.get("updated") or today)[:10]) for p in pages]
     urls += [(f"{SITE}/blog/{p['slug']}/", p.get("updated", p["published"])[:10]) for p in posts]
     body = "\n".join(f"  <url><loc>{u}</loc><lastmod>{d}</lastmod></url>" for u, d in urls)
     (ROOT / "sitemap.xml").write_text(
@@ -383,7 +515,7 @@ def publish(slug, description):
 
 def next_topic():
     topics = json.loads((ROOT / "content/topics.json").read_text(encoding="utf-8"))
-    t = next((t for t in topics if t["status"] != "published"), None)
+    t = next((t for t in topics if t["status"] == "pending"), None)
     print(json.dumps(t, ensure_ascii=False) if t else "NONE")
 
 
@@ -391,6 +523,7 @@ def main():
     topics = json.loads((ROOT / "content/topics.json").read_text(encoding="utf-8"))
     for t in topics:
         if t["status"] == "published":
+            t.setdefault("category", "Domestic Staff")
             frag = (ROOT / "content/blog" / f"{t['slug']}.html").read_text(encoding="utf-8")
             t["readMinutes"] = max(1, round(words(frag) / 220))
     posts = sorted((t for t in topics if t["status"] == "published"),
@@ -398,9 +531,14 @@ def main():
     for t in posts:
         build_post(t, posts)
     build_index(posts)
-    build_sitemap(posts)
-    pending = sum(1 for t in topics if t["status"] != "published")
-    print(f"Built {len(posts)} posts; {pending} topics still pending.")
+    pages = published_pages()
+    for p in pages:
+        build_page(p)
+    remove_stale(posts, pages)
+    update_home_footer()
+    build_sitemap(posts, pages)
+    pending = sum(1 for t in topics if t["status"] == "pending")
+    print(f"Built {len(posts)} posts and {len(pages)} pages; {pending} topics still pending.")
 
 
 if __name__ == "__main__":

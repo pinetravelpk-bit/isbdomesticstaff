@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_editor.html" import editor %}
+{% block title %}{{ 'New post' if is_new else post.title }}{% endblock %}
+{% block heading %}{{ 'New blog post' if is_new else 'Edit blog post' }}{% endblock %}
+{% block actions %}
+  {% if not is_new and post.status == 'published' %}<a href="/blog/{{ slug }}/" target="_blank" rel="noopener" class="btn btn--ghost"><svg class="i"><use href="#i-ext"/></svg>View</a>{% endif %}
+  <button form="postForm" class="btn btn--primary">Save</button>
+{% endblock %}
+{% block content %}
+<form method="post" id="postForm" class="editor-layout" data-slug-source="{{ 'new' if is_new else '' }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="editor-main">
+    <label class="field"><span>Title</span><input name="title" value="{{ post.title or '' }}" required class="input--lg" data-title></label>
+    {{ editor('body', post.body or '') }}
+  </div>
+
+  <aside class="editor-side">
+    <div class="card">
+      <h3>Publish</h3>
+      <label class="field"><span>Status</span>
+        <select name="status">
+          {% for k, label in STATUSES.items() %}<option value="{{ k }}" {{ 'selected' if post.status == k }}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <p class="muted small">Draft = hidden. Published = live on the website.</p>
+      <label class="field"><span>Publish date</span><input type="date" name="published" value="{{ (post.published or post.published_iso or '')[:10] }}"></label>
+      <button class="btn btn--primary btn--block">Save</button>
+    </div>
+
+    <div class="card">
+      <h3>Search engines (SEO)</h3>
+      <label class="field"><span>Web address</span>
+        <div class="prefix"><em>/blog/</em><input name="slug" value="{{ post.slug or '' }}" data-slug placeholder="auto from title"></div>
+      </label>
+      {% if not is_new and post.status == 'published' %}<p class="muted small">Changing the address of a live post breaks old links to it.</p>{% endif %}
+      <label class="field"><span>Description <small class="counter" data-count-for="description"></small></span>
+        <textarea name="description" rows="4" maxlength="300" id="description" data-counter="120-160">{{ post.description or '' }}</textarea>
+      </label>
+      <p class="muted small">Shown under the title on Google. Best between 120 and 160 characters.</p>
+    </div>
+
+    <div class="card">
+      <h3>Category &amp; photo</h3>
+      <label class="field"><span>Category</span>
+        <input name="category" value="{{ post.category or '' }}" list="cats">
+        <datalist id="cats">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
+      </label>
+      <div class="field"><span>Cover photo</span>
+        <div class="img-pick">
+          <img src="{{ post.image or '' }}" alt="" data-preview class="{{ '' if post.image else 'is-empty' }}">
+          <input name="image" value="{{ post.image or '' }}" placeholder="Default photo for the category" data-image-input>
+          <div class="row"><button type="button" class="btn btn--ghost btn--sm" data-pick-for="image">Choose photo</button>
+          <button type="button" class="btn btn--ghost btn--sm" data-clear-for="image">Use default</button></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</form>
+
+{% if not is_new %}
+<form method="post" action="{{ url_for('admin.post_delete', slug=slug) }}" class="danger-zone" data-confirm="Delete this post for good? This cannot be undone.">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <button class="btn btn--danger"><svg class="i"><use href="#i-trash"/></svg>Delete post</button>
+</form>
+{% endif %}
+{% endblock %}

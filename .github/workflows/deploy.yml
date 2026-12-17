@@ -44,7 +44,12 @@ jobs:
           password: ${{ secrets.VPS_PASSWORD }}
           script: |
             set -e
-            chown -R www-data:www-data /var/www/isbdomesticstaff
-            nginx -t && systemctl reload nginx
+            if [ -d /var/www/isbdomesticstaff/.git ]; then
+              # git copy: move to the GitHub version (also brings new pages and admin code)
+              bash /var/www/isbdomesticstaff/deploy/update.sh
+            else
+              chown -R www-data:www-data /var/www/isbdomesticstaff
+              nginx -t && systemctl reload nginx
+            fi
             grep -o '0310 521 4309' /var/www/isbdomesticstaff/index.html | head -1
             echo "Deployed ${{ github.sha }}"

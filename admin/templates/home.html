@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Home page{% endblock %}
+{% block heading %}Edit home page{% endblock %}
+{% block actions %}
+  <a href="/" target="_blank" rel="noopener" class="btn btn--ghost"><svg class="i"><use href="#i-ext"/></svg>View</a>
+  <button form="homeForm" class="btn btn--primary">Save</button>
+{% endblock %}
+{% macro src_url(u) %}{{ u if u.startswith(('http', '/')) else '/' ~ u }}{% endmacro %}
+{% block content %}
+<p class="muted">Change any text, photo or number below, then press <strong>Save</strong>. Sections are in the same order as on the website.
+Type <code>&lt;br&gt;</code> where you want a line break.</p>
+
+<form method="post" id="homeForm" class="home-form">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="open_section" value="{{ open }}" data-open-section>
+
+  <details class="acc" {{ 'open' if open == 'seo' }} data-section="seo">
+    <summary><span>Google search (SEO)</span><svg class="i"><use href="#i-chev"/></svg></summary>
+    <div class="acc__body">
+      <label class="field"><span>Page title <small class="counter" data-count-for="seo_title"></small></span><input id="seo_title" name="seo.title" value="{{ seo.title }}" data-counter="40-65"></label>
+      <label class="field"><span>Description <small class="counter" data-count-for="seo_desc"></small></span><textarea id="seo_desc" name="seo.description" rows="3" data-counter="120-160">{{ seo.description }}</textarea></label>
+    </div>
+  </details>
+
+  {% for gr in groups %}
+  {% set gid = gr.fields[0].key.split('.')[0] %}
+  <details class="acc" {{ 'open' if open == gid or (not open and loop.first) }} data-section="{{ gid }}">
+    <summary><span>{{ gr.name }}</span><small class="muted">{{ gr.fields|length }} items</small><svg class="i"><use href="#i-chev"/></svg></summary>
+    <div class="acc__body fields-grid">
+      {% for f in gr.fields %}
+        {% if f.kind == 'img' %}
+          <div class="field field--img">
+            <span>{{ f.label }}</span>
+            <div class="img-pick">
+              <img src="{{ src_url(f.src) }}" alt="" data-preview>
+              <input name="{{ f.key }}.src" value="{{ f.src }}" data-image-input id="img-{{ loop.index }}-{{ gid }}">
+              <input name="{{ f.key }}.alt" value="{{ f.alt }}" placeholder="Describe the photo (for Google & blind visitors)">
+              <button type="button" class="btn btn--ghost btn--sm" data-pick-for="{{ f.key }}.src">Choose photo</button>
+            </div>
+          </div>
+        {% elif f.kind == 'count' %}
+          <label class="field"><span>{{ f.label }}</span><input name="{{ f.key }}" value="{{ f.value }}" inputmode="numeric"></label>
+        {% elif '<' in f.value or f.value|length > 60 %}
+          <label class="field field--wide"><span>{{ f.label }}</span><textarea name="{{ f.key }}" rows="{{ 3 if f.value|length > 120 else 2 }}">{{ f.value }}</textarea></label>
+        {% else %}
+          <label class="field"><span>{{ f.label }}</span><input name="{{ f.key }}" value="{{ f.value }}"></label>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </details>
+  {% endfor %}
+
+  <div class="sticky-save"><button class="btn btn--primary">Save home page</button></div>
+</form>
+<p class="muted small">Phone number, WhatsApp, address and opening hours are changed under <a href="{{ url_for('admin.settings') }}">Contact settings</a>.</p>
+{% endblock %}

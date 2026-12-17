@@ -1,0 +1,12 @@
+<dialog class="modal" id="mediaPicker">
+  <form method="dialog" class="modal__box">
+    <div class="modal__head"><h2>Choose a photo</h2><button class="icon-btn" value="cancel" aria-label="Close">&times;</button></div>
+    <div class="modal__upload">
+      <label class="btn btn--ghost"><svg class="i"><use href="#i-upload"/></svg>Upload new photo<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-picker-upload></label>
+      <span class="muted small" data-picker-status></span>
+    </div>
+    <div class="picker-grid" data-picker-grid><p class="muted">Loading…</p></div>
+    <label class="field"><span>…or paste a photo address (URL)</span><input type="url" data-picker-url placeholder="https://"></label>
+    <div class="modal__foot"><button class="btn btn--ghost" value="cancel">Cancel</button><button class="btn btn--primary" value="ok" data-picker-ok>Use this photo</button></div>
+  </form>
+</dialog>

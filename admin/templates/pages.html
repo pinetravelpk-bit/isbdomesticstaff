@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Pages{% endblock %}
+{% block heading %}Pages{% endblock %}
+{% block actions %}<a href="{{ url_for('admin.page_new') }}" class="btn btn--primary"><svg class="i"><use href="#i-plus"/></svg>New page</a>{% endblock %}
+{% block content %}
+<div class="card card--flush">
+  <table class="table">
+    <thead><tr><th>Page</th><th>Status</th><th class="hide-sm">In footer menu</th><th></th></tr></thead>
+    <tbody>
+      <tr>
+        <td><a href="{{ url_for('admin.home') }}" class="strong">Home page</a><div class="muted small">/ — headings, services, reviews, photos, numbers</div></td>
+        <td><span class="badge badge--published">Published</span></td>
+        <td class="hide-sm">—</td>
+        <td class="right nowrap"><a href="/" target="_blank" rel="noopener" class="icon-btn" title="View"><svg class="i"><use href="#i-ext"/></svg></a><a href="{{ url_for('admin.home') }}" class="icon-btn" title="Edit"><svg class="i"><use href="#i-edit"/></svg></a></td>
+      </tr>
+      <tr>
+        <td><a href="{{ url_for('admin.posts') }}" class="strong">Blog</a><div class="muted small">/blog/ — built from your blog posts</div></td>
+        <td><span class="badge badge--published">Published</span></td>
+        <td class="hide-sm">—</td>
+        <td class="right nowrap"><a href="/blog/" target="_blank" rel="noopener" class="icon-btn" title="View"><svg class="i"><use href="#i-ext"/></svg></a><a href="{{ url_for('admin.posts') }}" class="icon-btn" title="Manage"><svg class="i"><use href="#i-edit"/></svg></a></td>
+      </tr>
+      {% for p in pages %}
+      <tr>
+        <td><a href="{{ url_for('admin.page_edit', slug=p.slug) }}" class="strong">{{ p.title }}</a><div class="muted small">/{{ p.slug }}/</div></td>
+        <td><span class="badge badge--{{ p.status }}">{{ STATUSES[p.status] }}</span></td>
+        <td class="hide-sm">{{ 'Yes' if p.in_footer else 'No' }}</td>
+        <td class="right nowrap">
+          {% if p.status == 'published' %}<a href="/{{ p.slug }}/" target="_blank" rel="noopener" class="icon-btn" title="View"><svg class="i"><use href="#i-ext"/></svg></a>{% endif %}
+          <a href="{{ url_for('admin.page_edit', slug=p.slug) }}" class="icon-btn" title="Edit"><svg class="i"><use href="#i-edit"/></svg></a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if not pages %}<p class="muted">Tip: add an <strong>About us</strong>, <strong>Privacy policy</strong> or <strong>Terms of service</strong> page. Published pages can show in the footer menu of every page.</p>{% endif %}
+{% endblock %}

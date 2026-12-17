@@ -45,6 +45,7 @@
 .post-hero__meta .ic { color: var(--blue); }
 
 .post-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 46px; align-items: start; padding-bottom: 40px; }
+.post-layout--page { grid-template-columns: minmax(0, 860px); justify-content: center; }
 .post__cover { border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); margin-bottom: 34px; aspect-ratio: 16/9; background: var(--sky); }
 .post__cover img { width: 100%; height: 100%; object-fit: cover; }
 

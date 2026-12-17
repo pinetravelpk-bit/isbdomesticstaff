@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Blog posts{% endblock %}
+{% block heading %}Blog posts{% endblock %}
+{% block actions %}<a href="{{ url_for('admin.post_new') }}" class="btn btn--primary"><svg class="i"><use href="#i-plus"/></svg>New post</a>{% endblock %}
+{% block content %}
+<form class="filters" method="get">
+  <div class="tabs">
+    <a href="{{ url_for('admin.posts', q=q) }}" class="tab {{ 'is-active' if not status }}">All <span>{{ total }}</span></a>
+    {% for k, label in STATUSES.items() %}
+      <a href="{{ url_for('admin.posts', status=k, q=q) }}" class="tab {{ 'is-active' if status == k }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+  <input type="hidden" name="status" value="{{ status }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search posts…" class="search">
+</form>
+
+<div class="card card--flush">
+  <table class="table">
+    <thead><tr><th>Title</th><th class="hide-sm">Category</th><th>Status</th><th class="hide-sm">Date</th><th></th></tr></thead>
+    <tbody>
+    {% for p in rows %}
+      <tr>
+        <td><a href="{{ url_for('admin.post_edit', slug=p.slug) }}" class="strong">{{ p.title }}</a><div class="muted small">/blog/{{ p.slug }}/</div></td>
+        <td class="hide-sm">{{ p.category }}</td>
+        <td><span class="badge badge--{{ p.status }}">{{ STATUSES[p.status] }}</span></td>
+        <td class="hide-sm muted nowrap">{{ (p.published or '')[:10] if p.status == 'published' else '—' }}</td>
+        <td class="right nowrap">
+          {% if p.status == 'published' %}<a href="/blog/{{ p.slug }}/" target="_blank" rel="noopener" class="icon-btn" title="View on website"><svg class="i"><use href="#i-ext"/></svg></a>{% endif %}
+          <a href="{{ url_for('admin.post_edit', slug=p.slug) }}" class="icon-btn" title="Edit"><svg class="i"><use href="#i-edit"/></svg></a>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted center">No posts found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="muted small">“Queued for auto-writing” topics are picked up one by one by the scheduled blog writer (only while that schedule is switched on). Set a topic to <strong>Draft</strong> to keep it out of the queue.</p>
+{% endblock %}

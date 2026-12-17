@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block heading %}Dashboard{% endblock %}
+{% block actions %}<a href="{{ url_for('admin.post_new') }}" class="btn btn--primary"><svg class="i"><use href="#i-plus"/></svg>New blog post</a>{% endblock %}
+{% block content %}
+<section class="stats">
+  <a href="{{ url_for('admin.posts', status='published') }}" class="stat"><strong>{{ counts.published }}</strong><span>Published posts</span></a>
+  <a href="{{ url_for('admin.posts', status='draft') }}" class="stat"><strong>{{ counts.draft }}</strong><span>Drafts</span></a>
+  <a href="{{ url_for('admin.posts', status='pending') }}" class="stat"><strong>{{ counts.pending }}</strong><span>Topics queued for auto-writing</span></a>
+  <a href="{{ url_for('admin.pages') }}" class="stat"><strong>{{ pages|length + 1 }}</strong><span>Pages</span></a>
+  <a href="{{ url_for('admin.media') }}" class="stat"><strong>{{ media }}</strong><span>Uploaded photos</span></a>
+</section>
+
+<div class="grid2">
+  <section class="card">
+    <div class="card__head"><h2>Latest blog posts</h2><a href="{{ url_for('admin.posts') }}" class="link">All posts</a></div>
+    <ul class="list">
+      {% for p in recent %}
+      <li><a href="{{ url_for('admin.post_edit', slug=p.slug) }}">{{ p.title }}</a><span class="muted">{{ p.published[:10] }}</span></li>
+      {% else %}<li class="muted">No posts yet.</li>{% endfor %}
+    </ul>
+  </section>
+
+  <section class="card">
+    <div class="card__head"><h2>Quick links</h2></div>
+    <div class="quick">
+      <a href="{{ url_for('admin.home') }}" class="quick__item"><svg class="i"><use href="#i-layout"/></svg><span><strong>Edit home page</strong><small>Headings, services, reviews, photos, numbers</small></span></a>
+      <a href="{{ url_for('admin.page_new') }}" class="quick__item"><svg class="i"><use href="#i-plus"/></svg><span><strong>Add a page</strong><small>About us, Privacy policy, Terms…</small></span></a>
+      <a href="{{ url_for('admin.media') }}" class="quick__item"><svg class="i"><use href="#i-upload"/></svg><span><strong>Upload photos</strong><small>Use them in posts and pages</small></span></a>
+      <a href="{{ url_for('admin.settings') }}" class="quick__item"><svg class="i"><use href="#i-phone"/></svg><span><strong>Phone &amp; WhatsApp</strong><small>Changes every page at once</small></span></a>
+    </div>
+  </section>
+</div>
+
+<section class="card card--muted">
+  <div class="card__head"><h2>Backup</h2></div>
+  {% if git.enabled %}
+    <p>Every change you save is backed up to GitHub automatically. Last change: <strong>{{ git.subject }}</strong> <span class="muted">({{ git.when }})</span></p>
+  {% else %}
+    <p class="muted">GitHub backup is switched off on this computer (test mode).</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('admin.rebuild') }}" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="btn btn--ghost"><svg class="i"><use href="#i-refresh"/></svg>Rebuild website</button>
+    <span class="muted small">Only needed if something looks out of date.</span>
+  </form>
+</section>
+{% endblock %}

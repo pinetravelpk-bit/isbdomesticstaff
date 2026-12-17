@@ -1,0 +1,29 @@
+{% macro editor(name, value, label='Content') %}
+<div class="field">
+  <span>{{ label }}</span>
+  <div class="rte" data-rte>
+    <div class="rte__bar" role="toolbar" aria-label="Formatting">
+      <select data-block title="Text style" aria-label="Text style">
+        <option value="p">Paragraph</option>
+        <option value="h2">Heading</option>
+        <option value="h3">Sub-heading</option>
+      </select>
+      <button type="button" data-cmd="bold" title="Bold"><b>B</b></button>
+      <button type="button" data-cmd="italic" title="Italic"><i>I</i></button>
+      <button type="button" data-cmd="insertUnorderedList" title="Bullet list">&bull; List</button>
+      <button type="button" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
+      <button type="button" data-act="link" title="Add link">Link</button>
+      <button type="button" data-cmd="unlink" title="Remove link">Unlink</button>
+      <button type="button" data-act="image" title="Insert photo">Photo</button>
+      <button type="button" data-act="callout" title="Highlighted tip box">Tip box</button>
+      <button type="button" data-act="faq" title="Add a question and answer">FAQ</button>
+      <button type="button" data-cmd="undo" title="Undo">&#8630;</button>
+      <button type="button" data-cmd="redo" title="Redo">&#8631;</button>
+      <button type="button" data-act="html" class="rte__html" title="Edit the HTML code">&lt;/&gt; HTML</button>
+    </div>
+    <div class="rte__area prose" contenteditable="true"></div>
+    <textarea name="{{ name }}" class="rte__src" spellcheck="false">{{ value }}</textarea>
+    <div class="rte__foot"><span data-words>0</span> words</div>
+  </div>
+</div>
+{% endmacro %}
